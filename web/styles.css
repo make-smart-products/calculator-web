@@ -67,7 +67,7 @@ button {
 }
 
 .container {
-  width: min(100%, 760px);
+  width: min(100%, 1120px);
   margin: 0 auto;
   padding: 30px;
   border: 1px solid var(--line);
@@ -102,7 +102,7 @@ h1 {
 }
 
 .subtitle {
-  max-width: 480px;
+  max-width: 620px;
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 16px;
@@ -125,11 +125,17 @@ h1 {
 
 .calculator {
   display: grid;
-  gap: 16px;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(520px, 1.35fr);
+  align-items: stretch;
+  gap: 18px;
 }
 
 .screen-card {
-  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+  padding: 22px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 26px;
   background:
@@ -150,12 +156,13 @@ h1 {
 
 .screen {
   display: flex;
-  min-height: 78px;
-  align-items: end;
+  flex: 1;
+  min-height: 260px;
+  align-items: flex-end;
   justify-content: flex-end;
   overflow: hidden;
   color: var(--screen-text);
-  font-size: clamp(36px, 8vw, 64px);
+  font-size: clamp(42px, 6vw, 72px);
   font-weight: 800;
   letter-spacing: -0.06em;
   line-height: 1;
@@ -171,7 +178,7 @@ h1 {
 }
 
 .key {
-  min-height: 58px;
+  min-height: 60px;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -317,6 +324,16 @@ h1 {
 
 .hidden {
   display: none;
+}
+
+@media (max-width: 860px) {
+  .calculator {
+    grid-template-columns: 1fr;
+  }
+
+  .screen {
+    min-height: 96px;
+  }
 }
 
 @media (max-width: 560px) {
