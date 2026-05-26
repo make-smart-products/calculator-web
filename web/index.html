@@ -3,46 +3,68 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Go Web Calculator</title>
+    <title>Инженерный калькулятор</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <main class="container">
       <div class="top-bar">
         <div>
-          <h1>Калькулятор</h1>
-          <p class="subtitle">Один экран по центру и кнопки под ним</p>
+          <p class="eyebrow">Go Web Calculator</p>
+          <h1>Инженерный калькулятор</h1>
+          <p class="subtitle">Тригонометрия, логарифмы, степени и быстрые константы</p>
         </div>
         <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Переключить тему">🌙</button>
       </div>
 
-      <section class="calculator">
-        <div id="screen" class="screen">0</div>
-        <div class="keypad">
+      <section class="calculator" aria-label="Панель калькулятора">
+        <div class="screen-card">
+          <div id="status-line" class="status-line">Готов к вычислениям</div>
+          <div id="screen" class="screen">0</div>
+        </div>
+
+        <div class="keypad" aria-label="Клавиши калькулятора">
           <button type="button" class="key key-action" data-action="clear">C</button>
           <button type="button" class="key key-action" data-action="backspace">⌫</button>
-          <button type="button" class="key key-op" data-op="square">x²</button>
-          <button type="button" class="key key-op" data-op="sqrt">√x</button>
+          <button type="button" class="key key-action" data-action="toggle-sign">±</button>
+          <button type="button" id="angle-toggle" class="key key-mode" data-action="toggle-angle">DEG</button>
+          <button type="button" class="key key-op" data-op="pow">xʸ</button>
+
+          <button type="button" class="key key-science" data-op="sin">sin</button>
+          <button type="button" class="key key-science" data-op="cos">cos</button>
+          <button type="button" class="key key-science" data-op="tan">tan</button>
+          <button type="button" class="key key-science" data-op="ln">ln</button>
+          <button type="button" class="key key-science" data-op="log">log</button>
+
+          <button type="button" class="key key-science" data-op="exp">eˣ</button>
+          <button type="button" class="key key-science" data-op="square">x²</button>
+          <button type="button" class="key key-science" data-op="cube">x³</button>
+          <button type="button" class="key key-science" data-op="sqrt">√x</button>
+          <button type="button" class="key key-science" data-op="cbrt">∛x</button>
+
+          <button type="button" class="key key-science" data-op="inverse">1/x</button>
+          <button type="button" class="key key-constant" data-constant="pi">π</button>
+          <button type="button" class="key key-constant" data-constant="e">e</button>
+          <button type="button" class="key key-op" data-op="%">mod</button>
+          <button type="button" class="key key-op" data-op="/">÷</button>
 
           <button type="button" class="key key-number" data-digit="7">7</button>
           <button type="button" class="key key-number" data-digit="8">8</button>
           <button type="button" class="key key-number" data-digit="9">9</button>
-          <button type="button" class="key key-op" data-op="/">÷</button>
+          <button type="button" class="key key-op" data-op="*">×</button>
+          <button type="button" class="key key-op" data-op="-">−</button>
 
           <button type="button" class="key key-number" data-digit="4">4</button>
           <button type="button" class="key key-number" data-digit="5">5</button>
           <button type="button" class="key key-number" data-digit="6">6</button>
-          <button type="button" class="key key-op" data-op="*">×</button>
+          <button type="button" class="key key-op" data-op="+">+</button>
+          <button type="button" class="key key-eq" data-action="equals">=</button>
 
           <button type="button" class="key key-number" data-digit="1">1</button>
           <button type="button" class="key key-number" data-digit="2">2</button>
           <button type="button" class="key key-number" data-digit="3">3</button>
-          <button type="button" class="key key-op" data-op="-">−</button>
-
-          <button type="button" class="key key-number" data-digit="0">0</button>
+          <button type="button" class="key key-number key-zero" data-digit="0">0</button>
           <button type="button" class="key key-number" data-digit=".">.</button>
-          <button type="button" class="key key-eq" data-action="equals">=</button>
-          <button type="button" class="key key-op" data-op="+">+</button>
         </div>
       </section>
 

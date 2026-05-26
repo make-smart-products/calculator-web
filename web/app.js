@@ -1,11 +1,52 @@
 const screen = document.getElementById("screen");
 const result = document.getElementById("result");
+const statusLine = document.getElementById("status-line");
 const keypad = document.querySelector(".keypad");
 const themeToggle = document.getElementById("theme-toggle");
+const angleToggle = document.getElementById("angle-toggle");
 const copyResultButton = document.getElementById("copy-result");
 const historyList = document.getElementById("history-list");
 const clearHistoryButton = document.getElementById("clear-history");
 const historyStorageKey = "calc_history_v1";
+const angleStorageKey = "calc_angle_mode";
+const binaryOps = new Set(["+", "-", "*", "/", "pow", "%"]);
+const unaryOps = new Set([
+  "square",
+  "sqrt",
+  "cube",
+  "cbrt",
+  "sin",
+  "cos",
+  "tan",
+  "ln",
+  "log",
+  "exp",
+  "inverse",
+]);
+const trigOps = new Set(["sin", "cos", "tan"]);
+const constants = {
+  pi: Math.PI,
+  e: Math.E,
+};
+const operationLabels = {
+  "+": "+",
+  "-": "−",
+  "*": "×",
+  "/": "÷",
+  "%": "mod",
+  pow: "^",
+  square: "x²",
+  sqrt: "√",
+  cube: "x³",
+  cbrt: "∛",
+  sin: "sin",
+  cos: "cos",
+  tan: "tan",
+  ln: "ln",
+  log: "log",
+  exp: "exp",
+  inverse: "1/",
+};
 
 let lastResultValue = null;
 let historyItems = [];
@@ -13,19 +54,41 @@ let displayValue = "0";
 let firstOperand = null;
 let pendingOp = null;
 let replaceDisplay = false;
+let angleMode = "deg";
 
 function updateScreen() {
   screen.textContent = displayValue;
 }
 
 function formatOperation(left, op, right, resultValue) {
+  const label = operationLabels[op] || op;
   switch (op) {
     case "square":
       return `${left}² = ${resultValue}`;
     case "sqrt":
       return `√${left} = ${resultValue}`;
+    case "cube":
+      return `${left}³ = ${resultValue}`;
+    case "cbrt":
+      return `∛${left} = ${resultValue}`;
+    case "inverse":
+      return `1/${left} = ${resultValue}`;
+    case "sin":
+    case "cos":
+    case "tan": {
+      const suffix = angleMode === "deg" ? "°" : " рад";
+      return `${label}(${left}${suffix}) = ${resultValue}`;
+    }
+    case "ln":
+    case "log":
+    case "exp":
+      return `${label}(${left}) = ${resultValue}`;
+    case "pow":
+      return `${left} ^ ${right} = ${resultValue}`;
+    case "%":
+      return `${left} mod ${right} = ${resultValue}`;
     default:
-      return `${left} ${op} ${right} = ${resultValue}`;
+      return `${left} ${label} ${right} = ${resultValue}`;
   }
 }
 
@@ -33,9 +96,28 @@ function parseDisplay() {
   return Number(displayValue);
 }
 
+function formatNumber(value) {
+  if (!Number.isFinite(value)) {
+    return "Ошибка";
+  }
+  if (Object.is(value, -0)) {
+    return "0";
+  }
+  if (Number.isInteger(value) && Math.abs(value) < 1e15) {
+    return String(value);
+  }
+  return Number.parseFloat(value.toPrecision(12)).toString();
+}
+
 function setDisplayFromNumber(value) {
-  displayValue = Number.isInteger(value) ? String(value) : String(Number(value.toFixed(8)));
+  displayValue = formatNumber(value);
   updateScreen();
+}
+
+function setStatus(message, isError = false) {
+  statusLine.textContent = message;
+  result.textContent = message;
+  result.classList.toggle("error", isError);
 }
 
 function appendDigit(digit) {
@@ -60,12 +142,13 @@ function clearAll() {
   firstOperand = null;
   pendingOp = null;
   replaceDisplay = false;
+  setStatus("Готов к вычислениям");
   updateScreen();
 }
 
 function backspace() {
   if (replaceDisplay) return;
-  if (displayValue.length <= 1) {
+  if (displayValue.length <= 1 || (displayValue.startsWith("-") && displayValue.length <= 2)) {
     displayValue = "0";
   } else {
     displayValue = displayValue.slice(0, -1);
@@ -88,6 +171,34 @@ async function apiCompute(left, op, right) {
   return data.result;
 }
 
+function normalizeUnaryInput(op, value) {
+  if (trigOps.has(op) && angleMode === "deg") {
+    return (value * Math.PI) / 180;
+  }
+  return value;
+}
+
+function toggleSign() {
+  if (displayValue === "0") return;
+  displayValue = displayValue.startsWith("-") ? displayValue.slice(1) : `-${displayValue}`;
+  updateScreen();
+}
+
+function insertConstant(name) {
+  const value = constants[name];
+  if (value === undefined) return;
+  setDisplayFromNumber(value);
+  replaceDisplay = true;
+  setStatus(`Вставлена константа ${name === "pi" ? "π" : "e"}`);
+}
+
+function toggleAngleMode() {
+  angleMode = angleMode === "deg" ? "rad" : "deg";
+  localStorage.setItem(angleStorageKey, angleMode);
+  angleToggle.textContent = angleMode.toUpperCase();
+  setStatus(`Режим углов: ${angleMode.toUpperCase()}`);
+}
+
 function saveHistory() {
   localStorage.setItem(historyStorageKey, JSON.stringify(historyItems));
 }
@@ -102,10 +213,14 @@ function renderHistory() {
   historyItems.forEach((item) => {
     const li = document.createElement("li");
     li.className = "history-item";
-    li.innerHTML = `
-      <span>${item.text}</span>
-      <button type="button" class="reuse-btn" data-value="${item.result}">Использовать</button>
-    `;
+    const text = document.createElement("span");
+    text.textContent = item.text;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "reuse-btn";
+    button.dataset.value = String(item.result);
+    button.textContent = "Использовать";
+    li.append(text, button);
     historyList.appendChild(li);
   });
 }
@@ -133,17 +248,16 @@ function loadHistory() {
 
 async function applyUnary(op) {
   const left = parseDisplay();
+  const requestLeft = normalizeUnaryInput(op, left);
   try {
-    const computed = await apiCompute(left, op, 0);
+    const computed = await apiCompute(requestLeft, op, 0);
     setDisplayFromNumber(computed);
-    result.textContent = `Результат: ${computed}`;
-    result.classList.remove("error");
+    setStatus(`Результат: ${displayValue}`);
     lastResultValue = computed;
-    addHistoryItem(left, op, 0, computed);
+    addHistoryItem(left, op, 0, formatNumber(computed));
     replaceDisplay = true;
   } catch (error) {
-    result.textContent = `Ошибка: ${error.message}`;
-    result.classList.add("error");
+    setStatus(`Ошибка: ${error.message}`, true);
     lastResultValue = null;
   }
 }
@@ -152,8 +266,7 @@ function selectBinaryOp(op) {
   firstOperand = parseDisplay();
   pendingOp = op;
   replaceDisplay = true;
-  result.textContent = `Выбрана операция: ${op}`;
-  result.classList.remove("error");
+  setStatus(`Выбрана операция: ${operationLabels[op] || op}`);
 }
 
 async function calculateResult() {
@@ -162,16 +275,14 @@ async function calculateResult() {
   try {
     const computed = await apiCompute(firstOperand, pendingOp, right);
     setDisplayFromNumber(computed);
-    result.textContent = `Результат: ${computed}`;
-    result.classList.remove("error");
+    setStatus(`Результат: ${displayValue}`);
     lastResultValue = computed;
-    addHistoryItem(firstOperand, pendingOp, right, computed);
+    addHistoryItem(firstOperand, pendingOp, right, formatNumber(computed));
     firstOperand = null;
     pendingOp = null;
     replaceDisplay = true;
   } catch (error) {
-    result.textContent = `Ошибка: ${error.message}`;
-    result.classList.add("error");
+    setStatus(`Ошибка: ${error.message}`, true);
     lastResultValue = null;
   }
 }
@@ -184,18 +295,24 @@ keypad.addEventListener("click", async (event) => {
   const digit = target.dataset.digit;
   const op = target.dataset.op;
   const action = target.dataset.action;
+  const constant = target.dataset.constant;
 
   if (digit) {
     appendDigit(digit);
     return;
   }
 
-  if (op === "square" || op === "sqrt") {
+  if (constant) {
+    insertConstant(constant);
+    return;
+  }
+
+  if (unaryOps.has(op)) {
     await applyUnary(op);
     return;
   }
 
-  if (op) {
+  if (binaryOps.has(op)) {
     selectBinaryOp(op);
     return;
   }
@@ -210,6 +327,16 @@ keypad.addEventListener("click", async (event) => {
     return;
   }
 
+  if (action === "toggle-sign") {
+    toggleSign();
+    return;
+  }
+
+  if (action === "toggle-angle") {
+    toggleAngleMode();
+    return;
+  }
+
   if (action === "equals") {
     await calculateResult();
   }
@@ -217,18 +344,15 @@ keypad.addEventListener("click", async (event) => {
 
 copyResultButton.addEventListener("click", async () => {
   if (lastResultValue === null) {
-    result.textContent = "Сначала выполните вычисление.";
-    result.classList.add("error");
+    setStatus("Сначала выполните вычисление.", true);
     return;
   }
 
   try {
     await navigator.clipboard.writeText(String(lastResultValue));
-    result.textContent = `Результат: ${lastResultValue} (скопировано)`;
-    result.classList.remove("error");
+    setStatus(`Результат: ${formatNumber(lastResultValue)} (скопировано)`);
   } catch (_) {
-    result.textContent = "Не удалось скопировать результат.";
-    result.classList.add("error");
+    setStatus("Не удалось скопировать результат.", true);
   }
 });
 
@@ -239,9 +363,10 @@ historyList.addEventListener("click", (event) => {
 
   const value = Number(target.dataset.value);
   if (!Number.isNaN(value)) {
-    displayValue = String(value);
+    displayValue = formatNumber(value);
     replaceDisplay = true;
     updateScreen();
+    setStatus("Значение из истории готово к использованию");
   }
 });
 
@@ -263,6 +388,14 @@ document.addEventListener("keydown", (event) => {
     appendDigit(event.key);
     return;
   }
+  if (["+", "-", "*", "/", "%"].includes(event.key)) {
+    selectBinaryOp(event.key);
+    return;
+  }
+  if (event.key === "^") {
+    selectBinaryOp("pow");
+    return;
+  }
   if (event.key === "Backspace") {
     backspace();
     return;
@@ -281,6 +414,12 @@ if (storedTheme === "dark") {
   document.body.classList.add("dark");
   themeToggle.textContent = "☀️";
 }
+
+const storedAngleMode = localStorage.getItem(angleStorageKey);
+if (storedAngleMode === "rad") {
+  angleMode = "rad";
+}
+angleToggle.textContent = angleMode.toUpperCase();
 
 loadHistory();
 renderHistory();

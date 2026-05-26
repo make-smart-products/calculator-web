@@ -1,6 +1,9 @@
 package calc
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestCompute(t *testing.T) {
 	tests := []struct {
@@ -17,8 +20,24 @@ func TestCompute(t *testing.T) {
 		{name: "div", left: 10, right: 4, op: "/", want: 2.5},
 		{name: "square", left: 6, right: 0, op: "square", want: 36},
 		{name: "sqrt", left: 9, right: 0, op: "sqrt", want: 3},
+		{name: "cube", left: 3, right: 0, op: "cube", want: 27},
+		{name: "cbrt", left: 27, right: 0, op: "cbrt", want: 3},
+		{name: "pow", left: 2, right: 8, op: "pow", want: 256},
+		{name: "mod", left: 10, right: 3, op: "%", want: 1},
+		{name: "sin", left: math.Pi / 2, right: 0, op: "sin", want: 1},
+		{name: "cos", left: math.Pi, right: 0, op: "cos", want: -1},
+		{name: "tan", left: math.Pi / 4, right: 0, op: "tan", want: 1},
+		{name: "ln", left: math.E, right: 0, op: "ln", want: 1},
+		{name: "log", left: 100, right: 0, op: "log", want: 2},
+		{name: "exp", left: 2, right: 0, op: "exp", want: math.Exp(2)},
+		{name: "inverse", left: 4, right: 0, op: "inverse", want: 0.25},
 		{name: "div by zero", left: 10, right: 0, op: "/", wantError: ErrDivisionByZero},
+		{name: "mod by zero", left: 10, right: 0, op: "%", wantError: ErrDivisionByZero},
+		{name: "inverse of zero", left: 0, right: 0, op: "inverse", wantError: ErrDivisionByZero},
 		{name: "sqrt of negative number", left: -4, right: 0, op: "sqrt", wantError: ErrNegativeSqrtInput},
+		{name: "ln domain", left: 0, right: 0, op: "ln", wantError: ErrInvalidDomain},
+		{name: "log domain", left: -10, right: 0, op: "log", wantError: ErrInvalidDomain},
+		{name: "pow domain", left: -2, right: 0.5, op: "pow", wantError: ErrInvalidDomain},
 		{name: "unknown op", left: 1, right: 1, op: "^", wantError: ErrInvalidOperator},
 	}
 
@@ -36,7 +55,7 @@ func TestCompute(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 
-			if got != tt.want {
+			if math.Abs(got-tt.want) > 1e-9 {
 				t.Fatalf("expected %v, got %v", tt.want, got)
 			}
 		})
